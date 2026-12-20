@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bug Suno</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: #18181b;
+      color: #e4e4e7;
+      padding: 30px;
+      max-width: 750px;
+      margin: auto;
+    }
+    h1 {
+      font-size: 40px;
+      font-weight: 800;
+      background: linear-gradient(45deg, #dc2626, #ec4899, #f43f5e, #db2777); 
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+    label {
+      font-size: 18px;
+      font-weight: 600;
+      display: block;
+      margin-bottom: 8px;
+      color: #d4d4d8;
+    }
+    textarea {
+      width: 100%;
+      font-size: 16px;
+      padding: 12px;
+      background-color: #27272a;
+      color: #ffffff;
+      border: 2px solid #dc2626;
+      border-radius: 10px;
+      font-family: 'Consolas', monospace;
+      box-sizing: border-box;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #ec4899;
+      box-shadow: 0 0 10px rgba(236, 72, 153, 0.4);
+    }
+    button {
+      background: linear-gradient(135deg, #dc2626, #ec4899);
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 15px;
+      transition: 0.2s;
+    }
+    button:hover {
+      box-shadow: 0 5px 15px rgba(236, 72, 153, 0.5);
+    }
+    #output {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 25px;
+      padding: 15px;
+      border-radius: 10px;
+      background-color: #27272a;
+      color: #f472b6;
+      border-left: 5px solid #dc2626;
+    }
+  </style>
+</head>
+<body>
+  <h1>Bug Suno</h1>
+  <label for="code">Write your code here:</label><br>
+  <textarea id="code" rows="10" cols="50"></textarea><br><br>
+  <button id="checkBtn">Check Error</button>
+  <p id="output"></p>
+
+  <script>
+    function speak(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        let u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function getLineNumber(codeText, charIndex) {
+      return codeText.substring(0, charIndex).split('\n').length;
+    }
+
+    function getWordAt(codeText, charIndex) {
+      let start = charIndex;
+      let end = charIndex;
+      while (start > 0 && /[a-zA-Z0-9_]/.test(codeText[start - 1])) {
+        start--;
+      }
+      while (end < codeText.length && /[a-zA-Z0-9_]/.test(codeText[end])) {
+        end++;
+      }
+      return codeText.substring(start, end);
+    }
+
+    function checkCode() {
+      const codeText = document.getElementById('code').value;
+      const output = document.getElementById('output');
+      
+      if (codeText.trim() === "") {
+        let m = "Error: Please write some code first.";
+        output.textContent = m;
+        speak(m);
+        return;
+      }
+
+      let openBraces = (codeText.match(/{/g) || []).length;
+      let closeBraces = (codeText.match(/}/g) || []).length;
+      if (openBraces !== closeBraces) {
+        let idx = codeText.lastIndexOf("{");
+        let line = getLineNumber(codeText, idx);
+        let word = getWordAt(codeText, idx) || "{";
+        let m = "Error: Curly bracket is not closed. Line " + line + ", near '" + word + "'.";
+        output.textContent = m;
+        speak(m);
+        return;
+      }
+
+      let openParens = (codeText.match(/\(/g) || []).length;
+      let closeParens = (codeText.match(/\)/g) || []).length;
+      if (openParens !== closeParens) {
+        let idx = codeText.lastIndexOf("(");
+        let line = getLineNumber(codeText, idx);
+        let word = getWordAt(codeText, idx) || "(";
+        let m = "Error: Round bracket is not closed. Line " + line + ", near '" + word + "'.";
+        output.textContent = m;
+        speak(m);
+        return;
+      }
+
+      let doubleQuotes = (codeText.match(/"/g) || []).length;
+      if (doubleQuotes % 2 !== 0) {
+        let idx = codeText.lastIndexOf('"');
+        let line = getLineNumber(codeText, idx);
+        let word = getWordAt(codeText, idx) || '"';
+        let m = "Error: Double quote is not closed. Line " + line + ", near '" + word + "'.";
+        output.textContent = m;
+        speak(m);
+        return;
+      }
+
+      let lines = codeText.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i].trim();
+        if (line === "" || line.startsWith("//") || line.endsWith("{") || line.endsWith("}") || line.endsWith(";")) {
+          continue;
+        }
+        if (line.startsWith("if ") || line.startsWith("for ") || line.startsWith("while ") || line.startsWith("function ")) {
+          continue;
+        }
+        let m = "Warning: Line " + (i + 1) + " might be missing a semicolon.";
+        output.textContent = m;
+        speak(m);
+        return;
+      }
+
+      let m = "Looking good! No basic errors found in your code.";
+      output.textContent = m;
+      speak(m);
+    }
+
+    document.getElementById('checkBtn').addEventListener('click', checkCode);
+  </script>
+</body>
+</html>
